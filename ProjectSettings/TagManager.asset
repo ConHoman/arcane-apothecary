@@ -5,6 +5,11 @@ TagManager:
   serializedVersion: 3
   tags:
   - Anchor
+  - RedPotion
+  - BluePotion
+  - GreenPotion
+  - YellowPotion
+  - PurplePotion
   layers:
   - Default
   - TransparentFX
