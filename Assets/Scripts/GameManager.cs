@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 public class GameManager : MonoBehaviour
 {
@@ -20,5 +21,10 @@ public class GameManager : MonoBehaviour
         if (winIndicator != null)
             winIndicator.SetActive(true);
         Debug.Log("You Win!");
+    }
+
+    public void Restart()
+    {
+        SceneManager.LoadScene(SceneManager.GetActiveScene().name);
     }
 }
