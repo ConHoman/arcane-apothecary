@@ -6,6 +6,9 @@ public class PotionBottle : MonoBehaviour
     public Color bottleColor = Color.white;
     public Renderer liquidRenderer;
 
+    [Tooltip("If a dropped bottle ends up farther than this from the room center, it respawns.")]
+    public float maxDistanceFromCenter = 12f;
+
     Vector3 spawnPosition;
     Quaternion spawnRotation;
     XRGrabInteractable grab;
@@ -14,22 +17,12 @@ public class PotionBottle : MonoBehaviour
     {
         if (liquidRenderer != null)
             liquidRenderer.material.color = bottleColor;
-
-        transform.position += new Vector3(
-            Random.Range(-0.12f, 0.12f),
-            0f,
-            Random.Range(-0.08f, 0.08f)
-        );
-        transform.rotation = Quaternion.Euler(
-            Random.Range(-12f, 12f),
-            Random.Range(0f, 360f),
-            Random.Range(-12f, 12f)
-        );
+        // Scattering is now handled by BottleSpawner
     }
 
     void Start()
     {
-        // Save position after Awake randomization
+        // Remember where we were spawned so we can return here if lost
         spawnPosition = transform.position;
         spawnRotation = transform.rotation;
         grab = GetComponent<XRGrabInteractable>();
@@ -40,7 +33,7 @@ public class PotionBottle : MonoBehaviour
         if (grab != null && grab.isSelected) return;
 
         bool fellOut = transform.position.y < -0.5f;
-        bool tooFar = Vector3.Distance(transform.position, Vector3.zero) > 4f;
+        bool tooFar = Vector3.Distance(transform.position, Vector3.zero) > maxDistanceFromCenter;
 
         if (fellOut || tooFar)
             Respawn();

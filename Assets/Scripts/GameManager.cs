@@ -8,6 +8,13 @@ public class GameManager : MonoBehaviour
 
     bool won;
 
+    void Start()
+    {
+        // Auto-find every slot so adding shelves/slots needs no manual wiring
+        if (slots == null || slots.Length == 0)
+            slots = FindObjectsByType<PotionSlot>(FindObjectsSortMode.None);
+    }
+
     void Update()
     {
         if (won) return;
