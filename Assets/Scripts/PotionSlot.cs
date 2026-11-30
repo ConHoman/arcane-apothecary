@@ -1,3 +1,5 @@
+using System.Collections;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.XR.Interaction.Toolkit;
 using UnityEngine.XR.Interaction.Toolkit.Interactors;
@@ -6,6 +8,7 @@ public class PotionSlot : XRSocketInteractor
 {
     public string acceptedTag;
     public Color snapColor = Color.green;
+    public float flashDuration = 1f;
     public AudioClip snapSound;
 
     public override bool CanSelect(UnityEngine.XR.Interaction.Toolkit.Interactables.IXRSelectInteractable interactable)
@@ -17,11 +20,35 @@ public class PotionSlot : XRSocketInteractor
     {
         base.OnSelectEntered(args);
 
-        var rend = args.interactableObject.transform.GetComponent<Renderer>();
-        if (rend != null)
-            rend.material.color = snapColor;
+        StartCoroutine(FlashBottle(args.interactableObject.transform));
 
         if (snapSound != null)
             AudioSource.PlayClipAtPoint(snapSound, transform.position);
+    }
+
+    // Tint every visible part of the bottle (glass, liquid, lid), then restore the original colors.
+    // A coroutine is a function that can pause ("yield") and resume later - here, wait 1 second mid-function.
+    IEnumerator FlashBottle(Transform bottle)
+    {
+        var originals = new List<(Material mat, Color color)>();
+
+        foreach (var rend in bottle.GetComponentsInChildren<Renderer>())
+        {
+            if (!rend.enabled) continue; // skip the hidden graybox cylinder
+
+            foreach (var mat in rend.materials)
+            {
+                originals.Add((mat, mat.color));
+                mat.color = new Color(snapColor.r, snapColor.g, snapColor.b, mat.color.a); // keep glass transparency
+            }
+        }
+
+        yield return new WaitForSeconds(flashDuration);
+
+        foreach (var (mat, color) in originals)
+        {
+            if (mat != null)
+                mat.color = color;
+        }
     }
 }
