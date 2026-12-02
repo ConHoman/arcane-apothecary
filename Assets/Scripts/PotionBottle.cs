@@ -8,8 +8,11 @@ public class PotionBottle : MonoBehaviour
     public Color bottleColor = Color.white;
     public Renderer liquidRenderer;
 
-    [Tooltip("If a dropped bottle ends up farther than this from the room center, it respawns.")]
+    [Tooltip("If a dropped bottle ends up farther than this from where it spawned, it respawns.")]
     public float maxDistanceFromCenter = 12f;
+
+    [Tooltip("If a bottle drops this far below where it spawned (e.g. through the floor), it respawns.")]
+    public float maxFallBelowSpawn = 2f;
 
     [Header("Wrong Shelf Rejection")]
     [Tooltip("Seconds the bottle takes to fly back to you. Lower = faster, flatter throw.")]
@@ -95,8 +98,9 @@ public class PotionBottle : MonoBehaviour
     {
         if (grab != null && grab.isSelected) return;
 
-        bool fellOut = transform.position.y < -0.5f;
-        bool tooFar = Vector3.Distance(transform.position, Vector3.zero) > maxDistanceFromCenter;
+        // Measured from this bottle's own spawn point, so it works wherever the room is placed
+        bool fellOut = transform.position.y < spawnPosition.y - maxFallBelowSpawn;
+        bool tooFar = Vector3.Distance(transform.position, spawnPosition) > maxDistanceFromCenter;
 
         if (fellOut || tooFar)
             Respawn();
