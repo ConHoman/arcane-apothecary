@@ -35,6 +35,10 @@ public class PotionBottle : MonoBehaviour
     // The controller that last held this bottle, so we can buzz it after it's let go
     XRBaseInputInteractor lastHand;
 
+    // Fires whenever a hand picks up any bottle. "static" = one shared event for all bottles, so the
+    // GameManager can listen once instead of hooking into each of the 25 bottles.
+    public static event System.Action AnyGrabbed;
+
     readonly List<Material> glowMaterials = new List<Material>();
     readonly List<(bool on, Color color)> baseEmission = new List<(bool, Color)>(); // each material's own glow, to restore
     bool glowing;
@@ -84,7 +88,10 @@ public class PotionBottle : MonoBehaviour
     {
         // Controllers are "input interactors"; shelf slots are not, so a slot never replaces the hand
         if (args.interactorObject is XRBaseInputInteractor hand)
+        {
             lastHand = hand;
+            AnyGrabbed?.Invoke(); // ?. = only if someone is listening
+        }
         RefreshGlow();
     }
 

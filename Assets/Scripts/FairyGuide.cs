@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
 
@@ -55,14 +56,57 @@ public class FairyGuide : MonoBehaviour
 
     void Start()
     {
+        Init();
         if (introPlayed) { gameObject.SetActive(false); return; }
         introPlayed = true;
 
-        head = Camera.main.transform;
-        slots = FindObjectsByType<PotionSlot>(FindObjectsSortMode.None);
-        bubble.SetActive(false);
         if (entryPath.Length > 0) transform.position = entryPath[0].position;
         StartCoroutine(Run());
+    }
+
+    void Init()
+    {
+        if (head == null) head = Camera.main.transform;
+        if (slots == null) slots = FindObjectsByType<PotionSlot>(FindObjectsSortMode.None);
+        bubble.SetActive(false);
+    }
+
+    // Called by the GameManager when every potion is sorted: Pip flies back in, says the lines
+    // (including your time), and calls onDone as she leaves so the win panel can appear.
+    public void PlayOutro(IList<string> outroLines, System.Action onDone)
+    {
+        gameObject.SetActive(true); // she may have flown off after the intro
+        Init();
+        StopAllCoroutines();        // in case she's still finishing the intro
+        talking = false;
+        if (entryPath.Length > 0) transform.position = entryPath[0].position;
+        StartCoroutine(Outro(outroLines, onDone));
+    }
+
+    IEnumerator Outro(IList<string> outroLines, System.Action onDone)
+    {
+        yield return new WaitForSeconds(0.6f); // let the win chime ring first
+        if (twinkle != null) voice.PlayOneShot(twinkle, 0.7f);
+
+        for (int i = 1; i < entryPath.Length; i++)
+            yield return FlyTo(() => entryPath[i].position);
+        yield return FlyTo(TalkSpot, 0.15f);
+
+        talking = true;
+        bubble.SetActive(true);
+        foreach (var line in outroLines)
+        {
+            yield return Say(line);
+            yield return new WaitForSeconds(1.0f + line.Length * 0.04f);
+        }
+
+        talking = false;
+        bubble.SetActive(false);
+        onDone?.Invoke(); // win panel appears as she says goodbye
+        if (twinkle != null) voice.PlayOneShot(twinkle, 0.5f);
+        for (int i = entryPath.Length - 1; i >= 0; i--)
+            yield return FlyTo(() => entryPath[i].position);
+        gameObject.SetActive(false);
     }
 
     IEnumerator Run()
