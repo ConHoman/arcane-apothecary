@@ -1,7 +1,9 @@
 using System.Collections;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.XR.Interaction.Toolkit;
 using UnityEngine.XR.Interaction.Toolkit.Interactables;
+using UnityEngine.XR.Interaction.Toolkit.Interactors;
 
 public class PotionBottle : MonoBehaviour
 {
@@ -21,10 +23,20 @@ public class PotionBottle : MonoBehaviour
     public float aimBelowHead = 0.4f;
     public AudioClip rejectSound;
 
+    [Header("Hover Glow")]
+    [Tooltip("Glow color when a hand or ray is pointing at this bottle. Brightness = how strong the glow is.")]
+    public Color hoverGlowColor = new Color(0.45f, 0.38f, 0.25f);
+
     Vector3 spawnPosition;
     Quaternion spawnRotation;
     XRGrabInteractable grab;
     Rigidbody rb;
+
+    // The controller that last held this bottle, so we can buzz it after it's let go
+    XRBaseInputInteractor lastHand;
+
+    readonly List<Material> glowMaterials = new List<Material>();
+    bool glowing;
 
     void Awake()
     {
@@ -41,18 +53,79 @@ public class PotionBottle : MonoBehaviour
         grab = GetComponent<XRGrabInteractable>();
         rb = GetComponent<Rigidbody>();
 
-        // Get notified whenever something lets go of this bottle
+        // .materials (not .sharedMaterials) gives this bottle its own copies,
+        // so glowing one bottle doesn't light up every bottle that shares the material
+        foreach (var rend in GetComponentsInChildren<Renderer>())
+            if (rend.enabled) glowMaterials.AddRange(rend.materials);
+
+        // Get notified about grabs, releases, and hands pointing at / away from this bottle
+        grab.selectEntered.AddListener(OnGrabbed);
         grab.selectExited.AddListener(OnReleased);
+        grab.hoverEntered.AddListener(OnHoverChanged);
+        grab.hoverExited.AddListener(OnHoverChanged);
     }
 
     void OnDestroy()
     {
-        if (grab != null)
-            grab.selectExited.RemoveListener(OnReleased);
+        if (grab == null) return;
+        grab.selectEntered.RemoveListener(OnGrabbed);
+        grab.selectExited.RemoveListener(OnReleased);
+        grab.hoverEntered.RemoveListener(OnHoverChanged);
+        grab.hoverExited.RemoveListener(OnHoverChanged);
+    }
+
+    void OnGrabbed(SelectEnterEventArgs args)
+    {
+        // Controllers are "input interactors"; shelf slots are not, so a slot never replaces the hand
+        if (args.interactorObject is XRBaseInputInteractor hand)
+            lastHand = hand;
+        RefreshGlow();
+    }
+
+    void OnHoverChanged(BaseInteractionEventArgs args) => RefreshGlow();
+
+    // Vibrate the controller that last held this bottle. amplitude 0-1, duration in seconds.
+    public void Buzz(float amplitude, float duration)
+    {
+        if (lastHand != null)
+            lastHand.SendHapticImpulse(amplitude, duration);
+    }
+
+    // Glow only while a hand/ray (not a shelf slot) is pointing at us and we're not already held
+    void RefreshGlow()
+    {
+        bool handHovering = false;
+        foreach (var interactor in grab.interactorsHovering)
+        {
+            if (interactor is XRSocketInteractor) continue;
+            handHovering = true;
+            break;
+        }
+
+        bool shouldGlow = handHovering && !grab.isSelected;
+        if (shouldGlow == glowing) return;
+        glowing = shouldGlow;
+
+        foreach (var mat in glowMaterials)
+        {
+            if (mat == null) continue;
+            if (glowing)
+            {
+                mat.EnableKeyword("_EMISSION"); // URP Lit only draws emission when this keyword is on
+                mat.SetColor("_EmissionColor", hoverGlowColor);
+            }
+            else
+            {
+                mat.SetColor("_EmissionColor", Color.black);
+                mat.DisableKeyword("_EMISSION");
+            }
+        }
     }
 
     void OnReleased(SelectExitEventArgs args)
     {
+        RefreshGlow();
+
         // Ignore when a slot lets go (e.g. you pulled the bottle out of a shelf) - only care about hands
         if (args.interactorObject is PotionSlot) return;
 
@@ -92,6 +165,11 @@ public class PotionBottle : MonoBehaviour
 
         if (rejectSound != null)
             AudioSource.PlayClipAtPoint(rejectSound, transform.position);
+
+        // Two sharp buzzes = "nope"
+        Buzz(1f, 0.06f);
+        yield return new WaitForSeconds(0.1f);
+        Buzz(1f, 0.06f);
     }
 
     void Update()

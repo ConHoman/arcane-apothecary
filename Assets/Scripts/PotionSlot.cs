@@ -22,6 +22,11 @@ public class PotionSlot : XRSocketInteractor
 
         StartCoroutine(FlashBottle(args.interactableObject.transform));
 
+        // One soft buzz in the hand that placed it = "yes"
+        var bottle = args.interactableObject.transform.GetComponent<PotionBottle>();
+        if (bottle != null)
+            bottle.Buzz(0.5f, 0.15f);
+
         if (snapSound != null)
             AudioSource.PlayClipAtPoint(snapSound, transform.position);
     }
