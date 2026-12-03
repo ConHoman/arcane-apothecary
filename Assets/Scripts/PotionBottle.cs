@@ -36,6 +36,7 @@ public class PotionBottle : MonoBehaviour
     XRBaseInputInteractor lastHand;
 
     readonly List<Material> glowMaterials = new List<Material>();
+    readonly List<(bool on, Color color)> baseEmission = new List<(bool, Color)>(); // each material's own glow, to restore
     bool glowing;
 
     void Awake()
@@ -57,6 +58,11 @@ public class PotionBottle : MonoBehaviour
         // so glowing one bottle doesn't light up every bottle that shares the material
         foreach (var rend in GetComponentsInChildren<Renderer>())
             if (rend.enabled) glowMaterials.AddRange(rend.materials);
+
+        // Remember any glow a material already has (e.g. the potion liquid) so hover-off can put it back
+        foreach (var mat in glowMaterials)
+            baseEmission.Add((mat.IsKeywordEnabled("_EMISSION"),
+                              mat.HasProperty("_EmissionColor") ? mat.GetColor("_EmissionColor") : Color.black));
 
         // Get notified about grabs, releases, and hands pointing at / away from this bottle
         grab.selectEntered.AddListener(OnGrabbed);
@@ -106,18 +112,20 @@ public class PotionBottle : MonoBehaviour
         if (shouldGlow == glowing) return;
         glowing = shouldGlow;
 
-        foreach (var mat in glowMaterials)
+        for (int i = 0; i < glowMaterials.Count; i++)
         {
+            var mat = glowMaterials[i];
             if (mat == null) continue;
+            var original = baseEmission[i];
             if (glowing)
             {
                 mat.EnableKeyword("_EMISSION"); // URP Lit only draws emission when this keyword is on
-                mat.SetColor("_EmissionColor", hoverGlowColor);
+                mat.SetColor("_EmissionColor", original.color + hoverGlowColor);
             }
             else
             {
-                mat.SetColor("_EmissionColor", Color.black);
-                mat.DisableKeyword("_EMISSION");
+                mat.SetColor("_EmissionColor", original.color);
+                if (!original.on) mat.DisableKeyword("_EMISSION");
             }
         }
     }
