@@ -101,9 +101,55 @@ public class PotionBottle : MonoBehaviour
         // Measured from this bottle's own spawn point, so it works wherever the room is placed
         bool fellOut = transform.position.y < spawnPosition.y - maxFallBelowSpawn;
         bool tooFar = Vector3.Distance(transform.position, spawnPosition) > maxDistanceFromCenter;
+        // Released inside/behind a wall, or out a window
+        bool outsideRoom = PlayArea.Instance != null && !PlayArea.Instance.Contains(transform.position);
 
-        if (fellOut || tooFar)
+        // Released inside a barrel, table, etc. (checked twice a second - no need every frame)
+        bool trapped = false;
+        trappedCheckTimer -= Time.deltaTime;
+        if (trappedCheckTimer <= 0f)
+        {
+            trappedCheckTimer = 0.5f;
+            trapped = IsTrappedInsideMesh();
+        }
+
+        if (fellOut || tooFar || outsideRoom || trapped)
             Respawn();
+    }
+
+    float trappedCheckTimer;
+
+    static readonly Vector3[] probeDirections =
+        { Vector3.up, Vector3.down, Vector3.left, Vector3.right, Vector3.forward, Vector3.back };
+
+    // A mesh collider is a hollow shell of faces. Your hand can push a bottle through that shell,
+    // and once inside nothing pushes it back out. To detect that, fire rays in 6 directions:
+    // a ray from OUTSIDE an object hits the front of a face (normal points back at us), but a ray
+    // from INSIDE hits the back of a face (normal points the same way the ray travels).
+    // If several rays hit back-faces, we're enclosed.
+    bool IsTrappedInsideMesh()
+    {
+        bool previous = Physics.queriesHitBackfaces;
+        Physics.queriesHitBackfaces = true; // normally rays ignore back-faces entirely
+        int insideHits = 0;
+
+        foreach (var dir in probeDirections)
+        {
+            RaycastHit nearest = default;
+            float nearestDist = float.PositiveInfinity;
+
+            foreach (var hit in Physics.RaycastAll(transform.position, dir, 3f, ~0, QueryTriggerInteraction.Ignore))
+            {
+                if (hit.rigidbody == rb) continue; // skip our own collider
+                if (hit.distance < nearestDist) { nearestDist = hit.distance; nearest = hit; }
+            }
+
+            if (nearestDist < float.PositiveInfinity && Vector3.Dot(nearest.normal, dir) > 0f)
+                insideHits++;
+        }
+
+        Physics.queriesHitBackfaces = previous;
+        return insideHits >= 3;
     }
 
     void Respawn()
