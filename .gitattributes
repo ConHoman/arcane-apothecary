@@ -1,0 +1,17 @@
+# Unity always writes its text files (scenes, prefabs, settings, .meta) with LF line endings,
+# even on Windows. Keep Git on LF too, so files Unity re-saves don't show up as "modified"
+# just because of invisible line-ending characters.
+* text=auto eol=lf
+
+# Binary files: never touch these
+*.png binary
+*.jpg binary
+*.psd binary
+*.exr binary
+*.wav binary
+*.mp3 binary
+*.ogg binary
+*.fbx binary
+*.ttf binary
+*.otf binary
+*.asset.bytes binary
