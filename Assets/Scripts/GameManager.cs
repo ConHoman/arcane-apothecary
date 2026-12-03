@@ -20,6 +20,8 @@ public class GameManager : MonoBehaviour
     public TMP_Text winText;
     [Tooltip("Pip flies back in to celebrate and announce your time before the win panel appears.")]
     public FairyGuide fairy;
+    [Tooltip("Dusk turns to night as potions are sorted; the moon rises on win.")]
+    public DayNightCycle dayNight;
 
     [Header("Progress Moments")]
     [Tooltip("Played when every slot of one color is filled.")]
@@ -87,6 +89,8 @@ public class GameManager : MonoBehaviour
             lastFilled = filled;
             if (progressText != null)
                 progressText.text = $"Potions sorted: {filled} / {slots.Length}";
+            if (dayNight != null)
+                dayNight.SetProgress((float)filled / slots.Length);
         }
 
         // Stuck for a while? Pip offers a hint (not more often than every hintAfterSeconds)
@@ -119,6 +123,7 @@ public class GameManager : MonoBehaviour
                            (newRecord ? "<color=#FFD24A>New record!</color>" : $"Best: {Format(best)}") + "</size>";
 
         Celebrate(PanelSpot());
+        if (dayNight != null) dayNight.RiseMoon();
         Debug.Log($"You Win! Time {Format(time)}");
 
         if (fairy != null)

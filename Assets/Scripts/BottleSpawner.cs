@@ -71,12 +71,26 @@ public class BottleSpawner : MonoBehaviour
         for (int attempt = 0; attempt < 30; attempt++)
         {
             candidate = RandomPointOnSurface(PickArea());
+            if (NearCauldron(candidate)) continue; // it would just get spat back out
             if (!Physics.CheckSphere(candidate, bottleSpacing * 0.5f, ~0, QueryTriggerInteraction.Ignore))
                 return candidate;
         }
 
         Debug.LogWarning("BottleSpawner: couldn't find an empty spot, areas may be too small/crowded.");
         return candidate;
+    }
+
+    Cauldron[] cauldrons;
+
+    bool NearCauldron(Vector3 p)
+    {
+        cauldrons ??= FindObjectsByType<Cauldron>(FindObjectsSortMode.None);
+        foreach (var c in cauldrons)
+        {
+            Vector3 d = p - c.transform.position; d.y = 0;
+            if (d.magnitude < 0.5f) return true;
+        }
+        return false;
     }
 
     // Bigger areas are picked more often, so bottles spread evenly
