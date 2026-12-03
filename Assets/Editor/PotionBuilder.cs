@@ -107,6 +107,10 @@ public static class PotionBuilder
                 wobble.innerTop = innerTop;
                 wobble.invertedHeight = InvertedSurfaceHeight(LiquidOutline(d.glass, innerTop), d.fill, innerTop);
 
+                // Shake to fizz: bubbles rising inside the liquid + a fizzing sound
+                wobble.bubbles = Bubbles(model.transform, d.liquid);
+                wobble.fizzAudio = FizzSound(model.transform);
+
                 PrefabUtility.SaveAsPrefabAsset(root, prefabPath);
             }
             finally
@@ -177,6 +181,68 @@ public static class PotionBuilder
         EditorUtility.SetDirty(mat);
         AssetDatabase.SaveAssetIfDirty(mat);
         return mat;
+    }
+
+    // Tiny bubbles that float up through the liquid. LiquidWobble turns the emission rate up when shaken.
+    static ParticleSystem Bubbles(Transform model, Color liquid)
+    {
+        var go = new GameObject("Bubbles");
+        go.transform.SetParent(model, false);
+        go.transform.localPosition = new Vector3(0, 0.03f, 0);
+        var ps = go.AddComponent<ParticleSystem>();
+        ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+
+        var main = ps.main;
+        main.loop = true;
+        main.playOnAwake = true; // keeps "running" with 0 bubbles until the bottle is shaken
+        main.startLifetime = new ParticleSystem.MinMaxCurve(0.35f, 0.7f);
+        main.startSpeed = 0f;
+        main.startSize = new ParticleSystem.MinMaxCurve(0.004f, 0.009f);
+        main.startColor = Color.Lerp(liquid, Color.white, 0.6f); // pale version of the potion color
+        main.simulationSpace = ParticleSystemSimulationSpace.World; // bubbles rise straight up, whatever the bottle does
+        main.scalingMode = ParticleSystemScalingMode.Hierarchy;
+        main.maxParticles = 60;
+
+        var em = ps.emission;
+        em.rateOverTime = 0f;
+
+        var shape = ps.shape;
+        shape.shapeType = ParticleSystemShapeType.Sphere;
+        shape.radius = 0.018f;
+
+        var vel = ps.velocityOverLifetime;
+        vel.enabled = true;
+        vel.space = ParticleSystemSimulationSpace.World;
+        vel.x = new ParticleSystem.MinMaxCurve(-0.01f, 0.01f);
+        vel.y = new ParticleSystem.MinMaxCurve(0.08f, 0.16f);
+        vel.z = new ParticleSystem.MinMaxCurve(-0.01f, 0.01f);
+
+        var col = ps.colorOverLifetime;
+        col.enabled = true;
+        var g = new Gradient();
+        g.SetKeys(new[] { new GradientColorKey(Color.white, 0), new GradientColorKey(Color.white, 1) },
+                  new[] { new GradientAlphaKey(0.9f, 0), new GradientAlphaKey(0.9f, 0.7f), new GradientAlphaKey(0, 1) });
+        col.color = g;
+
+        go.GetComponent<ParticleSystemRenderer>().sharedMaterial =
+            AssetDatabase.LoadAssetAtPath<Material>("Packages/com.unity.render-pipelines.universal/Runtime/Materials/ParticlesUnlit.mat");
+        return ps;
+    }
+
+    static AudioSource FizzSound(Transform model)
+    {
+        var go = new GameObject("Fizz Sound");
+        go.transform.SetParent(model, false);
+        var a = go.AddComponent<AudioSource>();
+        a.clip = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Audio/Sourced/sodaFizz.wav")
+              ?? AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Audio/fizz_loop.wav"); // fallback: generated one
+        a.loop = true;
+        a.playOnAwake = false;
+        a.volume = 0f;
+        a.spatialBlend = 1f;
+        a.minDistance = 0.2f;
+        a.maxDistance = 5f;
+        return a;
     }
 
     static void Part(Transform parent, string name, Mesh mesh, Material mat)

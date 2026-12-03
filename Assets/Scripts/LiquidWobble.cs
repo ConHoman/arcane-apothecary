@@ -35,6 +35,22 @@ public class LiquidWobble : MonoBehaviour
              "but slower to react. Raise it if sloshing feels sluggish, lower it if the liquid shimmers.")]
     [Range(0.05f, 1f)] public float inputSmoothing = 0.3f;
 
+    [Header("Shake to fizz")]
+    public ParticleSystem bubbles;
+    public AudioSource fizzAudio;
+    [Tooltip("Acceleration (m/s²) that counts as shaking. Normal handling stays below this.")]
+    public float shakeThreshold = 12f;
+    [Tooltip("How fast fizz builds while shaking.")]
+    public float fizzBuild = 3f;
+    [Tooltip("How fast fizz dies down (per second). 0.35 = about 3 seconds from full.")]
+    public float fizzDecay = 0.35f;
+    [Tooltip("Bubbles per second at full fizz.")]
+    public float maxBubbleRate = 90f;
+    [Tooltip("Fizz sound volume at full fizz.")]
+    [Range(0, 1)] public float fizzVolume = 0.45f;
+
+    float fizz; // 0 = calm, 1 = fully fizzing
+
     static readonly int FillPointId = Shader.PropertyToID("_FillPoint");
     static readonly int FillNormalId = Shader.PropertyToID("_FillNormal");
 
@@ -76,6 +92,13 @@ public class LiquidWobble : MonoBehaviour
             tiltVelocity += (k * (target - tilt) - damping * 2f * tiltVelocity) * dt;
             tilt += tiltVelocity * dt;
             tilt = Vector2.ClampMagnitude(tilt, maxTilt);
+
+            // Shaking hard builds up fizz. Each frame can only add a little, so a single jolt
+            // (like snapping onto a shelf) gives a tiny fizz, but sustained shaking fills it up.
+            float shake = Mathf.Max(0f, accel.magnitude - shakeThreshold) / 40f;
+            fizz += Mathf.Min(shake * fizzBuild * dt, 0.25f);
+            fizz = Mathf.Clamp01(fizz - fizzDecay * dt);
+            UpdateFizz();
         }
         else if (!Application.isPlaying)
         {
@@ -94,10 +117,30 @@ public class LiquidWobble : MonoBehaviour
         float axisHeight = Mathf.Lerp(invertedHeight, fillHeight, (upright + 1f) * 0.5f);
         Vector3 point = t.TransformPoint(0, axisHeight, 0);
 
+        // Bubbles always come from the bottom of the liquid, wherever that is right now
+        if (bubbles != null && Application.isPlaying)
+            bubbles.transform.position = Vector3.Lerp(t.TransformPoint(0, axisHeight * 0.3f, 0), point, 0.1f) - Vector3.up * 0.02f;
+
         // A property block sets these values on just this one bottle, without touching the shared material
         liquid.GetPropertyBlock(block);
         block.SetVector(FillPointId, point);
         block.SetVector(FillNormalId, normal);
         liquid.SetPropertyBlock(block);
+    }
+
+    void UpdateFizz()
+    {
+        if (bubbles != null)
+        {
+            var emission = bubbles.emission;
+            emission.rateOverTime = fizz * maxBubbleRate;
+        }
+
+        if (fizzAudio != null)
+        {
+            fizzAudio.volume = fizz * fizzVolume;
+            if (fizz > 0.02f && !fizzAudio.isPlaying) fizzAudio.Play();
+            else if (fizz < 0.01f && fizzAudio.isPlaying) fizzAudio.Stop(); // don't keep 25 silent loops running
+        }
     }
 }

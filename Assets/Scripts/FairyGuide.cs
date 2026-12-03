@@ -25,8 +25,10 @@ public class FairyGuide : MonoBehaviour
     public string skipLine = "You've got it!";
 
     [Header("Companion")]
-    [Tooltip("Where Pip floats between comments (near the ceiling).")]
+    [Tooltip("Where Pip floats between comments (only its X/Z is used; height follows the player's eyes).")]
     public Transform perch;
+    [Tooltip("How far below the player's eye level she floats while resting (meters).")]
+    public float perchBelowEyes = 0.1f;
     public string[] wrongShelfLines =
     {
         "Oops! Wrong shelf!",
@@ -36,6 +38,13 @@ public class FairyGuide : MonoBehaviour
     };
     [Tooltip("Minimum seconds between casual comments (wrong shelf, hints). Milestones always get said.")]
     public float chatCooldown = 8f;
+
+    [Header("Petting")]
+    public AudioClip giggle;
+    public string[] petLines = { "Hee hee, that tickles!", "Eep! Hi there!", "Hee hee!" };
+    [Tooltip("How close a fingertip has to come to count as a pet (meters).")]
+    public float petDistance = 0.09f;
+    public ParticleSystem sparkles;
 
     [Header("Parts")]
     public Transform body;            // the glowing ball + halo (bobs up and down)
@@ -76,6 +85,10 @@ public class FairyGuide : MonoBehaviour
     float wingTime;
     PotionSlot[] slots;
 
+    // The controllers' poke interactors have a "poke point" at the fingertip; we check their distance
+    UnityEngine.XR.Interaction.Toolkit.Interactors.XRPokeInteractor[] fingers;
+    float nextPetTime, spinStart = -10f;
+
     void OnEnable() => PotionBottle.WrongShelf += OnWrongShelf;
     void OnDisable() => PotionBottle.WrongShelf -= OnWrongShelf;
 
@@ -101,7 +114,50 @@ public class FairyGuide : MonoBehaviour
     {
         if (head == null) head = Camera.main.transform;
         if (slots == null) slots = FindObjectsByType<PotionSlot>(FindObjectsSortMode.None);
+        // Include inactive ones: the XR rig only switches the pokers on once the controllers are tracking
+        if (fingers == null || fingers.Length == 0)
+            fingers = FindObjectsByType<UnityEngine.XR.Interaction.Toolkit.Interactors.XRPokeInteractor>(FindObjectsInactive.Include, FindObjectsSortMode.None);
         bubble.SetActive(false);
+    }
+
+    // ---------------- Petting ----------------
+
+    void CheckForPets()
+    {
+        if (Time.time < nextPetTime || fingers == null) return;
+        foreach (var f in fingers)
+        {
+            if (f == null || !f.isActiveAndEnabled) continue;
+            Transform tip = f.attachTransform != null ? f.attachTransform : f.transform;
+            if (Vector3.Distance(tip.position, body.position) > petDistance) continue;
+
+            nextPetTime = Time.time + 2.5f;
+            spinStart = Time.time;                       // Update() does a happy little spin
+            // A soft buzz in the hand that touched her (the controller's haptic player does the vibrating)
+            var haptics = f.GetComponentInParent<UnityEngine.XR.Interaction.Toolkit.Inputs.Haptics.HapticImpulsePlayer>();
+            if (haptics != null) haptics.SendHapticImpulse(0.25f, 0.08f);
+            if (giggle != null) { voice.pitch = Random.Range(0.95f, 1.1f); voice.PlayOneShot(giggle, 0.8f); }
+            if (sparkles != null) sparkles.Emit(25);
+
+            // Only answer with words when she isn't already in the middle of saying something
+            if (state == State.Idle) StartCoroutine(SayHere(petLines[Random.Range(0, petLines.Length)]));
+            return;
+        }
+    }
+
+    // Say a quick line right where she is (she's next to your hand), then go back to her perch
+    IEnumerator SayHere(string line)
+    {
+        state = State.Reacting;
+        Vector3 here = transform.position;
+        StartTalking(() => here);
+        yield return new WaitForSeconds(0.4f); // let the giggle play first
+        yield return Say(line);
+        yield return new WaitForSeconds(1.2f);
+        StopTalking();
+        yield return FlyTo(PerchSpot, 0.15f);
+        state = State.Idle;
+        if (pending.Count > 0) StartCoroutine(ReactRoutine());
     }
 
     // ---------------- Intro ----------------
@@ -290,7 +346,14 @@ public class FairyGuide : MonoBehaviour
         return head.position + right * 0.4f + Vector3.up * 0.05f + fwd * 1.0f;
     }
 
-    Vector3 PerchSpot() => perch != null ? perch.position : new Vector3(0f, 2.15f, 0.3f);
+    // Her resting spot: the perch's position across the room, but at the player's own eye level
+    // (a little below), so she's always within reach to pet - tall, short, standing or sitting.
+    Vector3 PerchSpot()
+    {
+        Vector3 p = perch != null ? perch.position : new Vector3(0f, 1.6f, 0.3f);
+        if (head != null) p.y = head.position.y - perchBelowEyes;
+        return p;
+    }
 
     bool PlayerHasStarted()
     {
@@ -309,7 +372,12 @@ public class FairyGuide : MonoBehaviour
         body.localPosition = new Vector3(0, Mathf.Sin(wingTime * 2.2f) * 0.02f, 0);
         if (glow != null) glow.intensity = 0.8f + Mathf.Sin(wingTime * 3.1f) * 0.15f;
 
+        // Happy spin after being petted: one full turn, easing out
+        float spin = Mathf.Clamp01((Time.time - spinStart) / 0.7f);
+        body.localRotation = Quaternion.Euler(0, 360f * (1f - (1f - spin) * (1f - spin)), 0);
+
         if (head == null) return;
+        if (state != State.Outro) CheckForPets();
 
         if (talking)
         {

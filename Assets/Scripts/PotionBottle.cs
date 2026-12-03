@@ -45,6 +45,10 @@ public class PotionBottle : MonoBehaviour
     [Header("Clink")]
     [Tooltip("Glass 'tink' when the bottle bumps into something.")]
     public AudioClip clinkSound;
+    [Tooltip("If set, a random one of these is used instead of Clink Sound (more natural).")]
+    public AudioClip[] clinkVariations;
+    [Tooltip("Overall clink loudness.")]
+    [Range(0, 2)] public float clinkVolume = 1f;
     AudioSource clinkSource;
     float quietUntil, nextClinkTime;
 
@@ -209,7 +213,10 @@ public class PotionBottle : MonoBehaviour
     // Unity calls this when our collider bumps into another one
     void OnCollisionEnter(Collision collision)
     {
-        if (clinkSound == null || clinkSource == null) return;
+        AudioClip clip = clinkVariations != null && clinkVariations.Length > 0
+            ? clinkVariations[Random.Range(0, clinkVariations.Length)]
+            : clinkSound;
+        if (clip == null || clinkSource == null) return;
         if (Time.time < quietUntil || Time.time < nextClinkTime) return;
 
         float speed = collision.relativeVelocity.magnitude;
@@ -217,7 +224,7 @@ public class PotionBottle : MonoBehaviour
 
         nextClinkTime = Time.time + 0.08f; // don't machine-gun clinks while bouncing
         clinkSource.pitch = Random.Range(0.85f, 1.2f); // a bit different every time
-        clinkSource.PlayOneShot(clinkSound, Mathf.Clamp(speed * 0.18f, 0.1f, 0.7f)); // harder hit = louder
+        clinkSource.PlayOneShot(clip, Mathf.Clamp(speed * 0.18f, 0.1f, 0.7f) * clinkVolume); // harder hit = louder
     }
 
     void Update()
