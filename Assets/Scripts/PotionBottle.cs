@@ -39,6 +39,15 @@ public class PotionBottle : MonoBehaviour
     // GameManager can listen once instead of hooking into each of the 25 bottles.
     public static event System.Action AnyGrabbed;
 
+    // Fires when a bottle is thrown back from the wrong shelf (Pip reacts to it)
+    public static event System.Action WrongShelf;
+
+    [Header("Clink")]
+    [Tooltip("Glass 'tink' when the bottle bumps into something.")]
+    public AudioClip clinkSound;
+    AudioSource clinkSource;
+    float quietUntil, nextClinkTime;
+
     readonly List<Material> glowMaterials = new List<Material>();
     readonly List<(bool on, Color color)> baseEmission = new List<(bool, Color)>(); // each material's own glow, to restore
     bool glowing;
@@ -67,6 +76,14 @@ public class PotionBottle : MonoBehaviour
         foreach (var mat in glowMaterials)
             baseEmission.Add((mat.IsKeywordEnabled("_EMISSION"),
                               mat.HasProperty("_EmissionColor") ? mat.GetColor("_EmissionColor") : Color.black));
+
+        // A 3D sound source on the bottle, so clinks come from where the bottle is
+        clinkSource = gameObject.AddComponent<AudioSource>();
+        clinkSource.playOnAwake = false;
+        clinkSource.spatialBlend = 1f;
+        clinkSource.minDistance = 0.3f;
+        clinkSource.maxDistance = 8f;
+        quietUntil = Time.time + 1.5f; // stay quiet while 25 bottles land at the start
 
         // Get notified about grabs, releases, and hands pointing at / away from this bottle
         grab.selectEntered.AddListener(OnGrabbed);
@@ -181,10 +198,26 @@ public class PotionBottle : MonoBehaviour
         if (rejectSound != null)
             AudioSource.PlayClipAtPoint(rejectSound, transform.position);
 
+        WrongShelf?.Invoke();
+
         // Two sharp buzzes = "nope"
         Buzz(1f, 0.06f);
         yield return new WaitForSeconds(0.1f);
         Buzz(1f, 0.06f);
+    }
+
+    // Unity calls this when our collider bumps into another one
+    void OnCollisionEnter(Collision collision)
+    {
+        if (clinkSound == null || clinkSource == null) return;
+        if (Time.time < quietUntil || Time.time < nextClinkTime) return;
+
+        float speed = collision.relativeVelocity.magnitude;
+        if (speed < 0.35f) return; // ignore gentle rolling/settling
+
+        nextClinkTime = Time.time + 0.08f; // don't machine-gun clinks while bouncing
+        clinkSource.pitch = Random.Range(0.85f, 1.2f); // a bit different every time
+        clinkSource.PlayOneShot(clinkSound, Mathf.Clamp(speed * 0.18f, 0.1f, 0.7f)); // harder hit = louder
     }
 
     void Update()

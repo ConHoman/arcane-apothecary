@@ -21,6 +21,12 @@ public class GameManager : MonoBehaviour
     [Tooltip("Pip flies back in to celebrate and announce your time before the win panel appears.")]
     public FairyGuide fairy;
 
+    [Header("Progress Moments")]
+    [Tooltip("Played when every slot of one color is filled.")]
+    public AudioClip shelfChime;
+    [Tooltip("Seconds without sorting anything before Pip offers a hint.")]
+    public float hintAfterSeconds = 45f;
+
     // PlayerPrefs is a small key-value store Unity saves on the computer between sessions
     const string BestTimeKey = "BestTime";
 
@@ -29,11 +35,24 @@ public class GameManager : MonoBehaviour
     bool timing;
     float startTime;
 
+    // Slots grouped by color (tag), to notice when a whole shelf is done
+    readonly Dictionary<string, List<PotionSlot>> slotsByColor = new Dictionary<string, List<PotionSlot>>();
+    readonly HashSet<string> completedColors = new HashSet<string>();
+    bool saidHalfway;
+    float lastProgressTime, lastHintTime;
+
     void Start()
     {
         // Auto-find every slot so adding shelves/slots needs no manual wiring
         if (slots == null || slots.Length == 0)
             slots = FindObjectsByType<PotionSlot>(FindObjectsSortMode.None);
+
+        foreach (var slot in slots)
+        {
+            if (!slotsByColor.TryGetValue(slot.acceptedTag, out var list))
+                slotsByColor[slot.acceptedTag] = list = new List<PotionSlot>();
+            list.Add(slot);
+        }
 
         // Start the clock the first time any potion is picked up (so Pip's intro doesn't count)
         PotionBottle.AnyGrabbed += StartTimer;
@@ -46,6 +65,7 @@ public class GameManager : MonoBehaviour
         if (timing || won) return;
         timing = true;
         startTime = Time.time;
+        lastProgressTime = lastHintTime = Time.time;
     }
 
     void Update()
@@ -59,9 +79,21 @@ public class GameManager : MonoBehaviour
         // Only touch the text when the number changes
         if (filled != lastFilled)
         {
+            if (filled > lastFilled && lastFilled >= 0)
+            {
+                lastProgressTime = Time.time;
+                if (filled < slots.Length) CheckMilestones(filled);
+            }
             lastFilled = filled;
             if (progressText != null)
                 progressText.text = $"Potions sorted: {filled} / {slots.Length}";
+        }
+
+        // Stuck for a while? Pip offers a hint (not more often than every hintAfterSeconds)
+        if (timing && Time.time - lastProgressTime > hintAfterSeconds && Time.time - lastHintTime > hintAfterSeconds)
+        {
+            lastHintTime = Time.time;
+            if (fairy != null) fairy.React("Psst! Match each bottle's color to its shelf!");
         }
 
         if (filled < slots.Length) return;
@@ -105,6 +137,35 @@ public class GameManager : MonoBehaviour
         else
         {
             ShowWinPanel();
+        }
+    }
+
+    // Shelf finished? Halfway there? (The very last potion is handled by the win instead.)
+    void CheckMilestones(int filled)
+    {
+        foreach (var pair in slotsByColor)
+        {
+            if (completedColors.Contains(pair.Key)) continue;
+            bool full = true;
+            Vector3 center = Vector3.zero;
+            foreach (var s in pair.Value) { full &= s.hasSelection; center += s.transform.position; }
+            if (!full) continue;
+
+            completedColors.Add(pair.Key);
+            center /= pair.Value.Count;
+
+            if (shelfChime != null) AudioSource.PlayClipAtPoint(shelfChime, center, 0.8f);
+            if (winParticles != null) // borrow the win sparkles for a small burst at this shelf
+                winParticles.Emit(new ParticleSystem.EmitParams { position = center, applyShapeToPosition = true }, 40);
+
+            string color = pair.Key.Replace("Potion", "").ToLower(); // "BluePotion" -> "blue"
+            if (fairy != null) fairy.React($"The {color} shelf is full!", important: true);
+        }
+
+        if (!saidHalfway && filled >= Mathf.CeilToInt(slots.Length / 2f))
+        {
+            saidHalfway = true;
+            if (fairy != null) fairy.React("Halfway there! Keep going!", important: true);
         }
     }
 

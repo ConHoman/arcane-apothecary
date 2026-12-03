@@ -35,6 +35,8 @@ public static class FairyBuilder
             Point(path.transform, "Window", new Vector3(3.0f, 1.6f, 1.5f)),
             Point(path.transform, "Inside", new Vector3(2.0f, 1.5f, 0.6f)),
         };
+        // Where she floats between comments, up near the ceiling between the lanterns
+        var perch = Point(path.transform, "Perch", new Vector3(0f, 2.15f, 0.3f));
 
         // --- Pip ---
         var root = new GameObject("Fairy Guide");
@@ -79,6 +81,7 @@ public static class FairyBuilder
         guide.text = text;
         guide.glow = light;
         guide.entryPath = points;
+        guide.perch = perch;
         guide.voice = voice;
         guide.chirp = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Audio/fairy_chirp.wav");
         guide.twinkle = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Audio/fairy_twinkle.wav");

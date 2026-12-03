@@ -17288,6 +17288,13 @@ MonoBehaviour:
   - Squeeze the grip button to grab one, or point at it from afar.
   - Each color has its own bottle shape. Good luck!
   skipLine: You've got it!
+  perch: {fileID: 1686511644}
+  wrongShelfLines:
+  - Oops! Wrong shelf!
+  - Hee hee, not that one!
+  - Check the color!
+  - That one lives somewhere else!
+  chatCooldown: 8
   body: {fileID: 740115544}
   leftWings:
   - {fileID: 2000363541}
@@ -70931,6 +70938,8 @@ MonoBehaviour:
   winPanelDistance: 1.5
   winText: {fileID: 24347413}
   fairy: {fileID: 392286935}
+  shelfChime: {fileID: 8300000, guid: ecda04dd9c23e7f40ad834a737301b37, type: 3}
+  hintAfterSeconds: 45
 --- !u!4 &1287142360
 Transform:
   m_ObjectHideFlags: 0
@@ -92070,6 +92079,37 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1684066878}
   m_Mesh: {fileID: 4300000, guid: 406d760fdf7a3d1418bf55cae95579a9, type: 2}
+--- !u!1 &1686511643
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1686511644}
+  m_Layer: 0
+  m_Name: Perch
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1686511644
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1686511643}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 2.15, z: 0.3}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 2118013584}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1687948612
 GameObject:
   m_ObjectHideFlags: 0
@@ -112668,6 +112708,7 @@ Transform:
   - {fileID: 396242018}
   - {fileID: 2017291942}
   - {fileID: 1635422555}
+  - {fileID: 1686511644}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &2125943880

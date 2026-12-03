@@ -296,6 +296,7 @@ MonoBehaviour:
   aimBelowHead: 0.4
   rejectSound: {fileID: 0}
   hoverGlowColor: {r: 0.45, g: 0.38, b: 0.25, a: 1}
+  clinkSound: {fileID: 8300000, guid: 8da0b373b009db340be7ef5f6633d483, type: 3}
 --- !u!114 &2312394877806920210
 MonoBehaviour:
   m_ObjectHideFlags: 0
