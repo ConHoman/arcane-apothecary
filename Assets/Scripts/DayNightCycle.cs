@@ -15,7 +15,16 @@ public class DayNightCycle : MonoBehaviour
 
     [Header("Night sky")]
     public Mesh moonMesh;
+    [Tooltip("Arcane/SkyObject material: draws the moon 'infinitely far away', behind all scenery.")]
     public Material moonMaterial;
+    [Tooltip("Arcane/SkyObject material in glow mode, for the soft halo.")]
+    public Material moonGlowMaterial;
+    [Tooltip("Compass direction of the moon in degrees (0 = +X, 90 = +Z). 186 = a valley between mountains, seen through the left window.")]
+    public float moonAzimuth = 186f;
+    [Tooltip("Height above the horizon in degrees: where it starts (below the tree line) and ends.")]
+    public float moonStartElevation = -3f, moonEndElevation = 6f;
+    [Tooltip("Seconds the moonrise takes.")]
+    public float moonRiseSeconds = 10f;
     public Material starMaterial;
     public ParticleSystem fireflies;
     [Tooltip("How quickly the sky catches up with your progress (higher = faster).")]
@@ -33,7 +42,7 @@ public class DayNightCycle : MonoBehaviour
     float target, shown, lastApplied = -1f;
     float duskSunPitch, duskSunIntensity, duskFireflyRate;
     Material skybox, stars;
-    Transform moon;
+    Transform moon, moonGlow;
     float moonRiseStart;
     bool moonRising;
     float nextEnvUpdate;
@@ -74,11 +83,25 @@ public class DayNightCycle : MonoBehaviour
 
         if (moonRising)
         {
-            // Rise from below the hills to high in the sky over 8 seconds, easing out
-            float k = Mathf.Clamp01((Time.time - moonRiseStart) / 8f);
+            // Rise from behind the tree line, easing out
+            float k = Mathf.Clamp01((Time.time - moonRiseStart) / moonRiseSeconds);
             k = 1f - (1f - k) * (1f - k);
-            moon.localPosition = new Vector3(80f, Mathf.Lerp(-12f, 15f, k), 1.5f); // framed by the right-hand window
+            PlaceMoon(Mathf.Lerp(moonStartElevation, moonEndElevation, k));
         }
+
+        // The glow is a flat quad, so keep it turned toward the viewer
+        if (moonGlow != null && Camera.main != null)
+            moonGlow.rotation = Quaternion.LookRotation(moonGlow.position - Camera.main.transform.position);
+    }
+
+    // Position the moon by direction (compass angle + height above the horizon). Because its shader
+    // draws it at "infinite" distance, the actual distance only affects how big it looks.
+    const float MoonDistance = 150f;
+    void PlaceMoon(float elevationDeg)
+    {
+        float az = moonAzimuth * Mathf.Deg2Rad, el = elevationDeg * Mathf.Deg2Rad;
+        Vector3 dir = new Vector3(Mathf.Cos(az) * Mathf.Cos(el), Mathf.Sin(el), Mathf.Sin(az) * Mathf.Cos(el));
+        moon.position = new Vector3(0f, 1.6f, 0f) + dir * MoonDistance; // from the middle of the shop, at eye height
     }
 
     void Apply(float t)
@@ -160,35 +183,28 @@ public class DayNightCycle : MonoBehaviour
         if (moonMesh == null || moonMaterial == null) return;
         var go = new GameObject("Moon");
         go.transform.SetParent(transform, false);
-        go.transform.localPosition = new Vector3(80f, -12f, 1.5f); // below the hills until it rises
-        go.transform.localScale = Vector3.one * 4.5f;
+        go.transform.localScale = Vector3.one * 6f; // ~4.5 degrees across at 150m: a nice big moon
         go.AddComponent<MeshFilter>().sharedMesh = moonMesh;
         var r = go.AddComponent<MeshRenderer>();
         r.sharedMaterial = moonMaterial;
         r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
         moon = go.transform;
 
-        // A big soft glow around the moon: one large additive particle that always faces the camera
-        if (stars != null)
+        // Soft halo: a flat quad (built-in mesh) drawn with the glow version of the sky shader
+        if (moonGlowMaterial != null)
         {
-            var halo = new GameObject("Moon Glow");
-            halo.transform.SetParent(go.transform, false);
-            var ps = halo.AddComponent<ParticleSystem>();
-            ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
-            var main = ps.main;
-            main.startLifetime = 100000f;
-            main.startSpeed = 0f;
-            main.startSize = 22f;
-            main.startColor = new Color(0.9f, 0.9f, 1f, 0.35f);
-            main.maxParticles = 1;
-            main.simulationSpace = ParticleSystemSimulationSpace.Local;
-            var em = ps.emission;
-            em.rateOverTime = 0f;
-            em.SetBursts(new[] { new ParticleSystem.Burst(0f, 1) });
-            var shape = ps.shape;
-            shape.enabled = false;
-            halo.GetComponent<ParticleSystemRenderer>().sharedMaterial = stars;
+            var glow = new GameObject("Moon Glow");
+            glow.transform.SetParent(go.transform, false);
+            glow.transform.localScale = Vector3.one * 5f; // 5x the moon's size
+            glow.AddComponent<MeshFilter>().sharedMesh = Resources.GetBuiltinResource<Mesh>("Quad.fbx");
+            var gr = glow.AddComponent<MeshRenderer>();
+            gr.sharedMaterial = moonGlowMaterial;
+            gr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            moonGlow = glow.transform;
         }
+
+        PlaceMoon(moonStartElevation);
         go.SetActive(false);
     }
+
 }
