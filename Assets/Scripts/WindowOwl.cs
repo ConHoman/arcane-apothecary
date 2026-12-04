@@ -88,11 +88,28 @@ public class WindowOwl : MonoBehaviour
             yield return null;
         }
 
-        // Off it goes: out and up
+        // Off it goes: first a little hop to turn around and face the window, then out and up
         head.localRotation = Quaternion.identity;
+        yield return TurnAround(sill, 0.35f);
         Vector3 away = sill.position - sill.forward * 4f + Vector3.up * 2.5f;
         yield return Fly(sill.position, away, 1.4f);
         model.SetActive(false);
+    }
+
+    // Spin 180 degrees with a small hop and a flutter, so it leaves head-first instead of backwards
+    IEnumerator TurnAround(Transform sill, float seconds)
+    {
+        Quaternion from = transform.rotation;
+        Quaternion to = Quaternion.LookRotation(-sill.forward); // facing out the window
+        flapUntil = Time.time + seconds;
+        for (float t = 0; t < seconds; t += Time.deltaTime)
+        {
+            float k = t / seconds;
+            transform.rotation = Quaternion.Slerp(from, to, k * k * (3f - 2f * k));
+            transform.position = sill.position + Vector3.up * Mathf.Sin(k * Mathf.PI) * 0.06f;
+            yield return null;
+        }
+        transform.SetPositionAndRotation(sill.position, to);
     }
 
     // Swoop between two points along a gentle arc, flapping
@@ -104,6 +121,11 @@ public class WindowOwl : MonoBehaviour
             float k = t / seconds;
             float ease = k * k * (3f - 2f * k);
             transform.position = Vector3.Lerp(from, to, ease) + Vector3.up * Mathf.Sin(k * Mathf.PI) * 0.3f;
+
+            // Always face the way it's flying (ignoring up/down, so it doesn't nose-dive)
+            Vector3 heading = to - from; heading.y = 0;
+            if (heading.sqrMagnitude > 0.0001f)
+                transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.LookRotation(heading), 10f * Time.deltaTime);
             yield return null;
         }
         transform.position = to;
