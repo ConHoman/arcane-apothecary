@@ -10,6 +10,9 @@ public class PotionSlot : XRSocketInteractor
     public Color snapColor = Color.green;
     public float flashDuration = 1f;
     public AudioClip snapSound;
+    [Tooltip("A bonus slot (the golden potion's stand): not one of the 25 needed to win, and it never " +
+             "throws other potions back.")]
+    public bool isBonus;
 
     public override bool CanSelect(UnityEngine.XR.Interaction.Toolkit.Interactables.IXRSelectInteractable interactable)
     {

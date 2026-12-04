@@ -10126,7 +10126,7 @@ GameObject:
   - component: {fileID: 7666891264858220588}
   m_Layer: 0
   m_Name: Bottle (Gold)
-  m_TagString: Untagged
+  m_TagString: GoldPotion
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0

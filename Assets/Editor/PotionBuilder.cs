@@ -282,7 +282,7 @@ public static class PotionBuilder
     }
 
     // Spin an outline around the Y axis. Every face gets its own vertices -> flat, faceted shading.
-    static Mesh Lathe(Vector2[] outline, int sides, float rotateDeg)
+    internal static Mesh Lathe(Vector2[] outline, int sides, float rotateDeg)
     {
         var verts = new List<Vector3>();
         var tris = new List<int>();
@@ -336,7 +336,7 @@ public static class PotionBuilder
         return mesh;
     }
 
-    static Mesh SaveMesh(Mesh mesh, string name)
+    internal static Mesh SaveMesh(Mesh mesh, string name)
     {
         mesh.name = name;
         string path = $"{MeshFolder}/{name}.asset";
@@ -422,7 +422,7 @@ public static class PotionBuilder
         return mat;
     }
 
-    static Vector2[] V(params float[] xy)
+    internal static Vector2[] V(params float[] xy)
     {
         var pts = new Vector2[xy.Length / 2];
         for (int i = 0; i < pts.Length; i++) pts[i] = new Vector2(xy[i * 2], xy[i * 2 + 1]);

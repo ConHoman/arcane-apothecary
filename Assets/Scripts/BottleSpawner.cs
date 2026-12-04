@@ -38,7 +38,8 @@ public class BottleSpawner : MonoBehaviour
             return;
         }
 
-        var slots = FindObjectsByType<PotionSlot>(FindObjectsSortMode.None);
+        // Bonus slots (the golden potion's stand) don't get a spawned bottle
+        var slots = System.Array.FindAll(FindObjectsByType<PotionSlot>(FindObjectsSortMode.None), s => !s.isBonus);
         int total = 0;
 
         foreach (var prefab in bottlePrefabs)
@@ -81,6 +82,7 @@ public class BottleSpawner : MonoBehaviour
     }
 
     Cauldron[] cauldrons;
+    BonusPedestal[] pedestals;
 
     bool NearCauldron(Vector3 p)
     {
@@ -89,6 +91,13 @@ public class BottleSpawner : MonoBehaviour
         {
             Vector3 d = p - c.transform.position; d.y = 0;
             if (d.magnitude < 0.5f) return true;
+        }
+        // Also keep the golden potion's stand clear
+        pedestals ??= FindObjectsByType<BonusPedestal>(FindObjectsSortMode.None);
+        foreach (var b in pedestals)
+        {
+            Vector3 d = p - b.transform.position; d.y = 0;
+            if (d.magnitude < 0.2f) return true;
         }
         return false;
     }

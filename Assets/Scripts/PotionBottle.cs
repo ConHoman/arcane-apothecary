@@ -172,7 +172,7 @@ public class PotionBottle : MonoBehaviour
         bool nearWrongSlot = false;
         foreach (var interactor in grab.interactorsHovering)
         {
-            if (interactor is PotionSlot slot)
+            if (interactor is PotionSlot slot && !slot.isBonus) // the bonus stand never throws potions back
             {
                 if (slot.acceptedTag == tag) return; // a correct slot is here - let it snap
                 nearWrongSlot = true;

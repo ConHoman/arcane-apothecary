@@ -64,6 +64,10 @@ public class GoldenPotion : MonoBehaviour
 
         if (sparkleBurst != null) sparkleBurst.Emit(60);
         if (foundSound != null) AudioSource.PlayClipAtPoint(foundSound, transform.position, 0.9f);
-        if (fairy != null) fairy.React("My lucky potion! You found it!", important: true);
+        if (fairy != null)
+        {
+            fairy.React("My lucky potion! You found it!", important: true);
+            fairy.React("It goes on the little stand on the table!", important: true);
+        }
     }
 }

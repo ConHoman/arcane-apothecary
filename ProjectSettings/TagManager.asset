@@ -10,6 +10,7 @@ TagManager:
   - GreenPotion
   - YellowPotion
   - PurplePotion
+  - GoldPotion
   layers:
   - Default
   - TransparentFX

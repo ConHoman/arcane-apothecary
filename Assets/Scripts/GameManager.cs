@@ -47,7 +47,7 @@ public class GameManager : MonoBehaviour
     {
         // Auto-find every slot so adding shelves/slots needs no manual wiring
         if (slots == null || slots.Length == 0)
-            slots = FindObjectsByType<PotionSlot>(FindObjectsSortMode.None);
+            slots = System.Array.FindAll(FindObjectsByType<PotionSlot>(FindObjectsSortMode.None), s => !s.isBonus);
 
         foreach (var slot in slots)
         {
@@ -121,7 +121,8 @@ public class GameManager : MonoBehaviour
         if (winText != null)
             winText.text = $"The apothecary is restored!\n<size=80%>Time: {Format(time)}   " +
                            (newRecord ? "<color=#FFD24A>New record!</color>" : $"Best: {Format(best)}") + "</size>" +
-                           (GoldenPotion.FoundThisRound ? "\n<size=70%><color=#FFD24A>+ Found Pip's lucky potion!</color></size>" : "");
+                           (BonusPedestal.ReturnedThisRound ? "\n<size=70%><color=#FFD24A>+ Returned Pip's lucky potion!</color></size>"
+                            : GoldenPotion.FoundThisRound ? "\n<size=70%><color=#FFD24A>+ Found Pip's lucky potion</color></size>" : "");
 
         Celebrate(PanelSpot());
         if (dayNight != null) dayNight.RiseMoon();
@@ -137,9 +138,9 @@ public class GameManager : MonoBehaviour
                 $"You did it in {Format(time)}!",
                 newRecord ? "That's a new record!" : $"Your best is {Format(best)}.",
             };
-            lines.Add(GoldenPotion.FoundThisRound
-                ? "And you found my lucky potion! Thank you so much!"
-                : "Thank you so much! ...Hmm, where did my lucky potion go?"); // a hint for next time
+            lines.Add(BonusPedestal.ReturnedThisRound ? "And my lucky potion is back where it belongs! Thank you so much!"
+                    : GoldenPotion.FoundThisRound ? "Thank you so much! Don't forget my lucky potion's stand!"
+                    : "Thank you so much! ...Hmm, where did my lucky potion go?"); // hints for next time
             fairy.PlayOutro(lines, ShowWinPanel);
         }
         else
