@@ -34,12 +34,16 @@ public static class CauldronBuilder
             var glowLight = GameObject.Find("Shop/Props/Cauldron Glow");
             if (glowLight != null) { Undo.RecordObject(glowLight.transform, "raise"); glowLight.transform.position += Vector3.up * Raise; }
         }
+        // Legs: three evenly spaced, tucked in under the round belly (whose sides curve in near the
+        // bottom), running from inside the belly down to the floor so they visibly hold it up
+        const float legRadius = 0.17f, legTop = 0.2f, legBottom = -Raise;
+        int leg = 0;
         foreach (Transform t in root)
             if (t.name == "Leg")
             {
-                // Leg tops stay under the belly; bottoms now reach the floor
-                t.localScale = new Vector3(t.localScale.x, (0.12f + Raise) / 2f, t.localScale.z);
-                t.localPosition = new Vector3(t.localPosition.x, (0.12f - Raise) / 2f, t.localPosition.z);
+                float a = leg++ * Mathf.PI * 2f / 3f;
+                t.localScale = new Vector3(t.localScale.x, (legTop - legBottom) / 2f, t.localScale.z); // cylinder is 2 units tall
+                t.localPosition = new Vector3(Mathf.Cos(a) * legRadius, (legTop + legBottom) / 2f, Mathf.Sin(a) * legRadius);
             }
 
         var ico = AssetDatabase.LoadAssetAtPath<Mesh>("Assets/Models/Generated/LowPolyIco.asset");

@@ -29,8 +29,8 @@ public class GameManager : MonoBehaviour
     [Tooltip("Seconds without sorting anything before Pip offers a hint.")]
     public float hintAfterSeconds = 45f;
 
-    // PlayerPrefs is a small key-value store Unity saves on the computer between sessions
-    const string BestTimeKey = "BestTime";
+    [Tooltip("The best-times chalkboard on the wall (updated when you win).")]
+    public Chalkboard chalkboard;
 
     bool won;
     int lastFilled = -1;
@@ -106,15 +106,11 @@ public class GameManager : MonoBehaviour
         float time = timing ? Time.time - startTime : 0f;
         timing = false;
 
-        // Compare against (and maybe replace) the saved best time
-        float best = PlayerPrefs.GetFloat(BestTimeKey, float.MaxValue);
-        bool newRecord = time < best;
-        if (newRecord)
-        {
-            best = time;
-            PlayerPrefs.SetFloat(BestTimeKey, best);
-            PlayerPrefs.Save();
-        }
+        // Add this run to the top-5 list (rank 0 = new best, -1 = didn't make the list)
+        int rank = BestTimes.Add(time, BonusPedestal.ReturnedThisRound);
+        bool newRecord = rank == 0;
+        float best = BestTimes.Load()[0].seconds;
+        if (chalkboard != null) chalkboard.Show(rank);
 
         if (progressText != null)
             progressText.text = "All potions sorted!";
@@ -178,12 +174,7 @@ public class GameManager : MonoBehaviour
         }
     }
 
-    // 154.3 seconds -> "2:34"
-    static string Format(float seconds)
-    {
-        int s = Mathf.FloorToInt(seconds);
-        return $"{s / 60}:{s % 60:00}";
-    }
+    static string Format(float seconds) => BestTimes.Format(seconds); // 154.3 -> "2:34"
 
     // Sparkles and a chime the moment the last potion goes in
     void Celebrate(Vector3 position)

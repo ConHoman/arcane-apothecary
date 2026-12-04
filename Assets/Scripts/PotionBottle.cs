@@ -290,6 +290,15 @@ public class PotionBottle : MonoBehaviour
         return insideHits >= 3;
     }
 
+    // Give the bottle a new "home" (where it respawns if lost) and move it there now.
+    // Used by the spawner to rescue bottles that rolled out of sight.
+    public void SetHome(Vector3 position, Quaternion rotation)
+    {
+        spawnPosition = position;
+        spawnRotation = rotation;
+        Respawn();
+    }
+
     void Respawn()
     {
         if (rb != null)
