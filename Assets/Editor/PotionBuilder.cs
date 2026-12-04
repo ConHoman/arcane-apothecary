@@ -46,6 +46,11 @@ public static class PotionBuilder
         new Design { color = "Purple", liquid = new Color(0.65f, 0.30f, 0.95f), sides = 8, fill = 0.07f, // teardrop, long neck
             glass = V(0.025f,0, 0.045f,0.010f, 0.054f,0.040f, 0.050f,0.075f, 0.035f,0.105f, 0.020f,0.125f, 0.012f,0.150f, 0.012f,0.230f, 0.018f,0.235f, 0.018f,0.246f, 0.012f,0.248f),
             cork  = V(0.010f,0.238f, 0.015f,0.246f, 0.016f,0.280f, 0.012f,0.286f) },
+        // Pip's lucky potion: a six-sided crystal flask with shimmering white-gold liquid.
+        // Deliberately a different shape AND tone from the yellow potions, so nobody confuses them.
+        new Design { color = "Gold", liquid = new Color(1.00f, 0.74f, 0.22f), sides = 6, fill = 0.11f,
+            glass = V(0.030f,0, 0.050f,0.030f, 0.055f,0.090f, 0.045f,0.130f, 0.020f,0.165f, 0.014f,0.190f, 0.014f,0.235f, 0.020f,0.240f, 0.020f,0.250f, 0.014f,0.252f),
+            cork  = V(0.012f,0.240f, 0.016f,0.250f, 0.017f,0.282f, 0.012f,0.288f) },
     };
 
     [MenuItem("Tools/Arcane/Build Potion Models")]
@@ -64,7 +69,8 @@ public static class PotionBuilder
             if (AssetDatabase.LoadAssetAtPath<GameObject>(prefabPath) == null) { Debug.LogWarning("Missing " + prefabPath); continue; }
 
             // Glow so the colors read clearly in the dim, warm candlelit room
-            var liquidMat = LiquidMaterial($"PotionLiquid_{d.color}", d.liquid, d.liquid * 0.5f);
+            bool gold = d.color == "Gold";
+            var liquidMat = LiquidMaterial($"PotionLiquid_{d.color}", d.liquid, d.liquid * (gold ? 1.1f : 0.5f)); // gold glows brighter
             var glassMesh = SaveMesh(Lathe(d.glass, d.sides, d.rotate), $"Glass_{d.color}");
             // The liquid mesh fills the whole inside up to the cork; the shader cuts it off at the
             // (sloshing) surface, so the liquid can run anywhere in the bottle when it's tilted
@@ -91,7 +97,7 @@ public static class PotionBuilder
                 model.transform.localPosition = new Vector3(0, -1f, 0); // collider spans -1..1 in root space
 
                 Part(model.transform, "Liquid", liquidMesh, liquidMat);
-                Part(model.transform, "Glass", glassMesh, glassMat);
+                Part(model.transform, "Glass", glassMesh, gold ? GoldGlass(glassMat) : glassMat);
                 Part(model.transform, "Cork", corkM, corkMat);
 
                 // Point the script at the new liquid and give it the same color
@@ -366,6 +372,24 @@ public static class PotionBuilder
         }
         EditorUtility.SetDirty(mat);
         AssetDatabase.SaveAssetIfDirty(mat); // write it now, or the emission keyword can get lost
+        return mat;
+    }
+
+    // Gold-tinted version of the glass for the lucky potion
+    static Material GoldGlass(Material glass)
+    {
+        string path = $"{MaterialFolder}/PotionGlassGold.mat";
+        var mat = AssetDatabase.LoadAssetAtPath<Material>(path);
+        if (mat == null)
+        {
+            AssetDatabase.CopyAsset(AssetDatabase.GetAssetPath(glass), path);
+            mat = AssetDatabase.LoadAssetAtPath<Material>(path);
+        }
+        mat.CopyPropertiesFromMaterial(glass);
+        mat.SetColor("_BaseColor", new Color(1f, 0.85f, 0.45f, 0.35f));
+        mat.SetFloat("_Smoothness", 0.8f);
+        EditorUtility.SetDirty(mat);
+        AssetDatabase.SaveAssetIfDirty(mat);
         return mat;
     }
 

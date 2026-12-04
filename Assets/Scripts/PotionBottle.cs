@@ -16,6 +16,9 @@ public class PotionBottle : MonoBehaviour
     [Tooltip("If a bottle drops this far below where it spawned (e.g. through the floor), it respawns.")]
     public float maxFallBelowSpawn = 2f;
 
+    [Tooltip("A special bottle (Pip's golden potion) that belongs on no shelf, so shelves never throw it back.")]
+    public bool isTreasure;
+
     [Header("Wrong Shelf Rejection")]
     [Tooltip("Seconds the bottle takes to fly back to you. Lower = faster, flatter throw.")]
     public float rejectFlightTime = 0.7f;
@@ -176,7 +179,7 @@ public class PotionBottle : MonoBehaviour
             }
         }
 
-        if (nearWrongSlot)
+        if (nearWrongSlot && !isTreasure)
             StartCoroutine(ThrowBackAtPlayer());
     }
 
@@ -230,6 +233,7 @@ public class PotionBottle : MonoBehaviour
     void Update()
     {
         if (grab != null && grab.isSelected) return;
+        if (rb != null && rb.isKinematic) return; // frozen in place (e.g. the hidden golden potion)
 
         // Measured from this bottle's own spawn point, so it works wherever the room is placed
         bool fellOut = transform.position.y < spawnPosition.y - maxFallBelowSpawn;
@@ -243,7 +247,8 @@ public class PotionBottle : MonoBehaviour
         if (trappedCheckTimer <= 0f)
         {
             trappedCheckTimer = 0.5f;
-            trapped = IsTrappedInsideMesh();
+            // The treasure's hiding spot is inside a chest, which this check would mistake for "trapped"
+            trapped = !isTreasure && IsTrappedInsideMesh();
         }
 
         if (fellOut || tooFar || outsideRoom || trapped)

@@ -82,6 +82,7 @@ public static class ExteriorBuilder
             var p = new Vector2(Mathf.Cos(a) * r, Mathf.Sin(a) * r);
 
             if (BlocksAWindow(p)) continue;
+            if (NearAlcove(p, 3.2f)) continue; // branches would poke through the alcove
 
             bool crowded = false;
             foreach (var q in placed)
@@ -258,9 +259,14 @@ public static class ExteriorBuilder
             float a = Range(rng, 0f, Mathf.PI * 2f);
             float r = Mathf.Sqrt(Range(rng, minR * minR, maxR * maxR)); // even spread over the area
             var p = new Vector2(Mathf.Cos(a) * r, Mathf.Sin(a) * r);
-            if (Mathf.Abs(p.x) > 3.8f || Mathf.Abs(p.y) > 3.8f) return p;
+            if ((Mathf.Abs(p.x) > 3.8f || Mathf.Abs(p.y) > 3.8f) && !NearAlcove(p, 0.2f)) return p;
         }
     }
+
+    // The storage alcove sticks out of the front-left wall (x -3.75..0.75, z -6.75..-3). Keep scenery out
+    // of it: margin = extra clearance (trees need lots, because their branches are wide).
+    static bool NearAlcove(Vector2 p, float margin) =>
+        p.x > -3.75f - margin && p.x < 0.75f + margin && p.y > -6.75f - margin && p.y < -2.9f + margin;
 
     // Thousands of separate grass objects would mean thousands of draw calls (slow, especially in VR).
     // Instead every tuft's triangles are written into a few shared meshes: one per slice around the

@@ -120,7 +120,8 @@ public class GameManager : MonoBehaviour
             progressText.text = "All potions sorted!";
         if (winText != null)
             winText.text = $"The apothecary is restored!\n<size=80%>Time: {Format(time)}   " +
-                           (newRecord ? "<color=#FFD24A>New record!</color>" : $"Best: {Format(best)}") + "</size>";
+                           (newRecord ? "<color=#FFD24A>New record!</color>" : $"Best: {Format(best)}") + "</size>" +
+                           (GoldenPotion.FoundThisRound ? "\n<size=70%><color=#FFD24A>+ Found Pip's lucky potion!</color></size>" : "");
 
         Celebrate(PanelSpot());
         if (dayNight != null) dayNight.RiseMoon();
@@ -135,8 +136,10 @@ public class GameManager : MonoBehaviour
                 "The apothecary looks brand new!",
                 $"You did it in {Format(time)}!",
                 newRecord ? "That's a new record!" : $"Your best is {Format(best)}.",
-                "Thank you so much!",
             };
+            lines.Add(GoldenPotion.FoundThisRound
+                ? "And you found my lucky potion! Thank you so much!"
+                : "Thank you so much! ...Hmm, where did my lucky potion go?"); // a hint for next time
             fairy.PlayOutro(lines, ShowWinPanel);
         }
         else
